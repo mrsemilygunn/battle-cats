@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cat Battle Royale</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+    body {
+      background: #1a0a2e;
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 24px 16px 40px;
+      overflow-x: hidden;
+    }
+ 
+    h1 {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(2.4rem, 8vw, 4.5rem);
+      letter-spacing: 3px;
+      color: #ffd84d;
+      text-shadow: 3px 3px 0 #e05c00, 6px 6px 0 #8b1a00;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+ 
+    .subtitle {
+      font-size: 14px;
+      color: #c9a8ff;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+ 
+    #arena-wrap {
+      width: 100%;
+      max-width: 760px;
+      position: relative;
+    }
+ 
+    #arena {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      background: #120822;
+      border-radius: 16px;
+      border: 2px solid #5c2d8a;
+      overflow: hidden;
+      box-shadow: 0 0 40px #7c3aed44, inset 0 0 60px #0d0620;
+    }
+ 
+    /* starfield dots */
+    #arena::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 10% 20%, #ffffff22 0%, transparent 100%),
+        radial-gradient(1px 1px at 30% 70%, #ffffff18 0%, transparent 100%),
+        radial-gradient(1px 1px at 60% 15%, #ffffff20 0%, transparent 100%),
+        radial-gradient(1px 1px at 80% 55%, #ffffff15 0%, transparent 100%),
+        radial-gradient(1px 1px at 50% 85%, #ffffff22 0%, transparent 100%);
+      pointer-events: none;
+    }
+ 
+    .cat {
+      position: absolute;
+      font-size: 30px;
+      line-height: 1;
+      cursor: default;
+      user-select: none;
+      filter: drop-shadow(0 0 6px #a855f788);
+      transition: filter 0.2s;
+    }
+ 
+    .cat.fighting {
+      animation: brawl 0.15s infinite alternate;
+      filter: drop-shadow(0 0 12px #f97316cc);
+    }
+ 
+    @keyframes brawl {
+      from { transform: rotate(-15deg) scale(1.15); }
+      to   { transform: rotate(15deg)  scale(0.95); }
+    }
+ 
+    .cat.dead {
+      transition: opacity 0.4s, transform 0.4s;
+      opacity: 0;
+      transform: scale(0.3) rotate(180deg);
+    }
+ 
+    #status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 760px;
+      margin-top: 14px;
+      padding: 10px 16px;
+      background: #1e0f35;
+      border-radius: 12px;
+      border: 1px solid #3d1f6b;
+    }
+ 
+    #status {
+      font-size: 15px;
+      color: #e0cfff;
+      font-weight: 700;
+    }
+ 
+    #restart {
+      font-family: 'Bangers', cursive;
+      font-size: 18px;
+      letter-spacing: 1px;
+      background: #7c3aed;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 18px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+ 
+    #restart:hover { background: #9d5cf6; transform: scale(1.04); }
+    #restart:active { transform: scale(0.97); }
+ 
+    #scoreboard {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+ 
+    .score-pill {
+      background: #2a1050;
+      border: 1px solid #5c2d8a;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 13px;
+      color: #c9a8ff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+ 
+    .score-pill .kills {
+      background: #7c3aed;
+      color: #fff;
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+ 
+    #winner-banner {
+      display: none;
+      width: 100%;
+      max-width: 760px;
+      margin-top: 16px;
+      text-align: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #ffd84d22, #e05c0022);
+      border: 2px solid #ffd84d;
+      border-radius: 16px;
+    }
+ 
+    #winner-banner h2 {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(1.8rem, 6vw, 3rem);
+      color: #ffd84d;
+      text-shadow: 2px 2px 0 #e05c00;
+      letter-spacing: 2px;
+    }
+ 
+    #winner-banner p {
+      color: #e0cfff;
+      margin-top: 6px;
+      font-size: 15px;
+    }
+ 
+    .fight-flash {
+      position: absolute;
+      pointer-events: none;
+      font-size: 20px;
+      animation: floatup 0.6s ease-out forwards;
+      z-index: 10;
+    }
+ 
+    @keyframes floatup {
+      0%   { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-40px) scale(1.4); }
+    }
+  </style>
+</head>
+<body>
+ 
+  <h1>Cat Battle Royale</h1>
+  <p class="subtitle">10 cats enter &mdash; 1 cat leaves</p>
+ 
+  <div id="arena-wrap">
+    <div id="arena"></div>
+  </div>
+ 
+  <div id="status-bar">
+    <span id="status">Loading cats...</span>
+    <button id="restart">Restart</button>
+  </div>
+ 
+  <div id="scoreboard"></div>
+  <div id="winner-banner">
+    <h2 id="winner-text"></h2>
+    <p id="winner-sub"></p>
+  </div>
+ 
+  <script>
+    const FACES  = ['😸','😹','😺','😻','😼','😽','🙀','😾','😿','🐱'];
+    const NAMES  = ['Mr. Whiskers','Fang','Clawdia','Purrzilla','Hissington','Captain Floof','Scratch','Lord Meow','Bitey','Sir Pounce'];
+    const SPARKS = ['💥','⚡','✨','💫','🌟'];
+    const RADIUS = 24;
+ 
+    let cats = [], animFrame, arenaW, arenaH;
+ 
+    function arena() { return document.getElementById('arena'); }
+ 
+    function getSize() {
+      arenaW = arena().offsetWidth;
+      arenaH = arena().offsetHeight;
+    }
+ 
+    function initCats() {
+      getSize();
+      cats = FACES.map((face, i) => ({
+        id: i, face, name: NAMES[i],
+        x: RADIUS + Math.random() * (arenaW - RADIUS * 2),
+        y: RADIUS + Math.random() * (arenaH - RADIUS * 2),
+        vx: (Math.random() - 0.5) * 2.8,
+        vy: (Math.random() - 0.5) * 2.8,
+        alive: true, kills: 0,
+        fighting: false, fightTimer: 0,
+        el: null
+      }));
+    }
+ 
+    function renderCats() {
+      arena().innerHTML = '';
+      cats.forEach(cat => {
+        const el = document.createElement('div');
+        el.className = 'cat';
+        el.id = 'cat' + cat.id;
+        el.textContent = cat.face;
+        el.style.left = (cat.x - RADIUS) + 'px';
+        el.style.top  = (cat.y - RADIUS) + 'px';
+        arena().appendChild(el);
+        cat.el = el;
+      });
+    }
+ 
+    function dist(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+ 
+    function spawnSpark(x, y) {
+      const el = document.createElement('div');
+      el.className = 'fight-flash';
+      el.textContent = SPARKS[Math.floor(Math.random() * SPARKS.length)];
+      el.style.left = (x - 14) + 'px';
+      el.style.top  = (y - 14) + 'px';
+      arena().appendChild(el);
+      setTimeout(() => el.remove(), 650);
+    }
+ 
+    function fight(a, b) {
+      const winner = Math.random() < 0.5 ? a : b;
+      const loser  = winner === a ? b : a;
+      loser.alive = false;
+      winner.kills++;
+      if (winner.kills >= 3 && winner.face !== '👑') winner.face = '😈';
+      if (winner.kills >= 5) winner.face = '👑';
+      if (winner.el) winner.el.textContent = winner.face;
+      if (loser.el) loser.el.classList.add('dead');
+      setTimeout(() => { if (loser.el) loser.el.remove(); }, 420);
+      winner.vx = (Math.random() - 0.5) * 3.5;
+      winner.vy = (Math.random() - 0.5) * 3.5;
+      winner.fighting = false;
+      updateUI();
+    }
+ 
+    function updateUI() {
+      const alive = cats.filter(c => c.alive);
+      document.getElementById('status').textContent =
+        alive.length > 1 ? alive.length + ' cats remain' : '';
+ 
+      const sb = document.getElementById('scoreboard');
+      sb.innerHTML = cats
+        .filter(c => c.kills > 0)
+        .sort((a, b) => b.kills - a.kills)
+        .map(c => `<div class="score-pill">${c.face} ${c.name} <span class="kills">${c.kills}W</span></div>`)
+        .join('');
+    }
+ 
+    function tick() {
+      getSize();
+      const alive = cats.filter(c => c.alive);
+ 
+      if (alive.length <= 1) {
+        cancelAnimationFrame(animFrame);
+        if (alive.length === 1) {
+          const king = alive[0];
+          king.el.textContent = '👑';
+          king.el.style.filter = 'drop-shadow(0 0 18px gold)';
+          const banner = document.getElementById('winner-banner');
+          banner.style.display = 'block';
+          document.getElementById('winner-text').textContent = '👑 ' + king.name + ' wins!';
+          document.getElementById('winner-sub').textContent =
+            king.kills + ' cats defeated. All hail the King Cat.';
+        }
+        return;
+      }
+ 
+      alive.forEach(cat => {
+        if (cat.fighting) {
+          cat.fightTimer--;
+          if (cat.fightTimer <= 0) cat.fighting = false;
+          return;
+        }
+ 
+        cat.x += cat.vx;
+        cat.y += cat.vy;
+ 
+        if (cat.x < RADIUS)        { cat.x = RADIUS;        cat.vx =  Math.abs(cat.vx); }
+        if (cat.x > arenaW - RADIUS){ cat.x = arenaW - RADIUS; cat.vx = -Math.abs(cat.vx); }
+        if (cat.y < RADIUS)        { cat.y = RADIUS;        cat.vy =  Math.abs(cat.vy); }
+        if (cat.y > arenaH - RADIUS){ cat.y = arenaH - RADIUS; cat.vy = -Math.abs(cat.vy); }
+ 
+        if (cat.el) {
+          cat.el.style.left = (cat.x - RADIUS) + 'px';
+          cat.el.style.top  = (cat.y - RADIUS) + 'px';
+        }
+      });
+ 
+      for (let i = 0; i < alive.length; i++) {
+        for (let j = i + 1; j < alive.length; j++) {
+          const a = alive[i], b = alive[j];
+          if (!a.fighting && !b.fighting && dist(a, b) < RADIUS * 2.2) {
+            a.fighting = true; b.fighting = true;
+            a.fightTimer = 18; b.fightTimer = 18;
+            if (a.el) a.el.classList.add('fighting');
+            if (b.el) b.el.classList.add('fighting');
+            spawnSpark((a.x + b.x) / 2, (a.y + b.y) / 2);
+            setTimeout(() => {
+              if (a.el) a.el.classList.remove('fighting');
+              if (b.el) b.el.classList.remove('fighting');
+              if (a.alive && b.alive) fight(a, b);
+            }, 380);
+          }
+        }
+      }
+ 
+      animFrame = requestAnimationFrame(tick);
+    }
+ 
+    function start() {
+      cancelAnimationFrame(animFrame);
+      document.getElementById('winner-banner').style.display = 'none';
+      document.getElementById('scoreboard').innerHTML = '';
+      document.getElementById('status').textContent = '10 cats enter — 1 cat leaves';
+      initCats();
+      renderCats();
+      animFrame = requestAnimationFrame(tick);
+    }
+ 
+    document.getElementById('restart').addEventListener('click', start);
+    window.addEventListener('resize', () => getSize());
+    start();
+  </script>
+</body>
+</html>
